@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check Application Status – TNNP</title>
+<meta name="description" content="Check the status of your The Nakuru National Polytechnic application using your reference number and email.">
+<link rel="icon" type="image/png" href="assets/favicon.png"><link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main>
+<div class="page-hero"><div class="container"><h1>Check Application Status</h1><p>Track your application using your reference number and email.</p></div></div>
+<section class="section"><div class="container" style="max-width:760px">
+  <div id="t-ref">
+    <div class="form-card">
+      <div id="refAlert"></div>
+      <form id="refForm" novalidate>
+        <div class="fld"><label>Application reference number</label><input type="text" id="ref" placeholder="TNNP-2026-00001" required></div>
+        <div class="fld"><label>Email used in your application</label><input type="email" id="em" required></div>
+        <button class="btn btn-navy" id="refBtn">Check status</button>
+      </form>
+      <div id="refResult"></div>
+    </div>
+  </div>
+
+  <div class="form-card" style="margin-top:22px;text-align:center">
+    <b>Already admitted?</b>
+    <p class="muted" style="margin:6px 0 14px">Successful applicants receive a registration number by email and can log in to the Student Portal.</p>
+    <a class="btn btn-gold" href="student-login.html">🎓 Student Login</a>
+  </div>
+</div></section>
+</main>
+<div id="site-footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script><script src="js/app.js"></script>
+<script>
+(async () => {
+  await pageInit("status.html");
+  const card = (a) => `<div class="statuscard"><dl>
+    <dt>Reference</dt><dd>${esc(a.reference_number)}</dd><dt>Applicant</dt><dd>${esc(a.full_name)}</dd>
+    <dt>Course</dt><dd>${esc(a.course_name)}</dd>
+    <dt>Status</dt><dd><span class="badge st-${esc(a.status)}">${esc(a.status)}</span></dd>
+    <dt>Applied on</dt><dd>${fmtDate(a.created_at)}</dd><dt>Last update</dt><dd>${fmtDate(a.updated_at, true)}</dd>
+    ${a.admin_comments ? `<dt>Message from admissions</dt><dd style="white-space:pre-line">${esc(a.admin_comments)}</dd>` : ""}</dl></div>`;
+
+  const q = new URLSearchParams(location.search);
+  if (q.get("ref")) $("#ref").value = q.get("ref");
+
+  $("#refForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ref = $("#ref").value.trim(), em = $("#em").value.trim();
+    if (!ref || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $("#refAlert").innerHTML = `<div class="alert alert-err">Enter your reference number and a valid email.</div>`; return; }
+    $("#refAlert").innerHTML = ""; $("#refBtn").disabled = true; $("#refBtn").textContent = "Checking…";
+    const { data, error } = await sb.rpc("check_application_status", { p_ref: ref, p_email: em });
+    $("#refBtn").disabled = false; $("#refBtn").textContent = "Check status";
+    if (error) { $("#refAlert").innerHTML = `<div class="alert alert-err">${esc(error.message)}</div>`; return; }
+    $("#refResult").innerHTML = data && data.length ? card(data[0]) : `<div class="alert alert-err" style="margin-top:16px">No application found with that reference number and email. Please check and try again.</div>`;
+  });
+
+})();
+</script>
+</body></html>

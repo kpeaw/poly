@@ -1,0 +1,10 @@
+{
+  "name": "tnnp-website",
+  "version": "1.0.0",
+  "description": "The Nakuru National Polytechnic website + API server",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED",
+  "private": true
+}
