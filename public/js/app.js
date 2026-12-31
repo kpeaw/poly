@@ -1,6 +1,6 @@
-/* TNNP shared helpers: Supabase client, header/footer, settings, course cards */
+/* BIPS shared helpers: Supabase client, header/footer, settings, course cards */
 (function () {
-  const C = window.TNNP_CONFIG || {};
+  const C = window.BIPS_CONFIG || {};
   window.CONFIGURED = !!(C.SUPABASE_URL && !C.SUPABASE_URL.includes("YOUR-PROJECT") && C.SUPABASE_ANON_KEY && !C.SUPABASE_ANON_KEY.includes("YOUR-ANON"));
   window.sb = window.supabase.createClient(
     CONFIGURED ? C.SUPABASE_URL : "https://placeholder.supabase.co",
@@ -152,8 +152,8 @@
       </span>
     </div></div>
     <header class="site-header"><div class="container nav">
-      <a class="brand" href="index.html"><img src="assets/logo.png" alt="TNNP logo">
-        <span><b>The Nakuru National</b><small>Polytechnic</small></span></a>
+      <a class="brand" href="index.html"><img src="assets/logo.png" alt="BIPS logo">
+        <span><b>Bingwa Institute</b><small>of Professional Studies</small></span></a>
       <button class="burger" aria-label="Menu" onclick="document.getElementById('menu').classList.toggle('open')">☰</button>
       <ul class="menu" id="menu">
         ${NAV.map(([h, t]) => `<li><a href="${h}" class="${active === h ? "active" : ""}">${t}</a></li>`).join("")}
@@ -181,7 +181,7 @@
     <footer class="site-footer"><div class="container">
       <div class="cols">
         <div>
-          <div class="foot-brand"><img src="assets/logo.png" alt="TNNP"><span><b>The Nakuru National<br>Polytechnic</b><small>Become a Champion</small></span></div>
+          <div class="foot-brand"><img src="assets/logo.png" alt="BIPS"><span><b>Bingwa Institute<br>of Professional Studies</b><small>Kuwa Bingwa – Become a Champion</small></span></div>
           <p>Learn. Skill. Excel.</p>
           <span class="promise">Your Future, Our Priority.</span>
           ${soc ? `<h4 class="follow">Follow Us</h4><div class="socials">${soc}</div>` : ""}
@@ -197,7 +197,7 @@
           ${s.office_hours ? `<li>🕘 ${esc(s.office_hours)}</li>` : ""}
         </ul></div>
       </div>
-      <div class="copy">© ${new Date().getFullYear()} The Nakuru National Polytechnic (TNNP). All rights reserved.
+      <div class="copy">© ${new Date().getFullYear()} Bingwa Institute of Professional Studies (BIPS). All rights reserved.
         <a href="student-login.html" style="margin-left:8px">Student Login</a> <a href="tutor-login.html" style="margin-left:8px">Tutor Login</a> <a href="admin.html" style="opacity:.45;margin-left:8px">Staff</a></div>
     </div></footer>
     ${s.whatsapp ? `<a class="wa" id="waBtn" target="_blank" rel="noopener" href="https://wa.me/${esc(s.whatsapp.replace(/\D/g, ""))}">💬 WhatsApp</a>` : ""}`;

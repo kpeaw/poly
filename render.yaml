@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: tnnp-website
+    name: bips-website
     runtime: node
     plan: free
     buildCommand: echo "no build needed"
@@ -31,3 +31,7 @@ services:
         sync: false
       - key: LIVEKIT_API_SECRET
         sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: APPLICATION_FEE
+        value: "800"

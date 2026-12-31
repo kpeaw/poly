@@ -1,4 +1,4 @@
-# TNNP Website – The Nakuru National Polytechnic
+# BIPS Website – Bingwa Institute of Professional Studies
 
 Website (HTML/CSS/JS in `public/`) + Node backend (`server.js`) + Supabase. Hosted on Render as a Web Service.
 
@@ -27,8 +27,8 @@ This project has a small Node backend (`server.js`, no npm dependencies) that se
    | `SUPABASE_ANON_KEY` | `anon public` key |
    | `SUPABASE_SERVICE_ROLE_KEY` | `service_role` key. Server only; never put it in `public/` |
    | `RESEND_API_KEY` | from resend.com (optional; without it emails are skipped) |
-   | `MAIL_FROM` | e.g. `TNNP <admissions@yourdomain.com>` (domain verified in Resend) |
-5. Deploy. In Supabase → **Authentication → URL Configuration**, set **Site URL** to your Render URL (e.g. `https://tnnp-website.onrender.com`).
+   | `MAIL_FROM` | e.g. `BIPS <admissions@yourdomain.com>` (domain verified in Resend) |
+5. Deploy. In Supabase → **Authentication → URL Configuration**, set **Site URL** to your Render URL (e.g. `https://bips-website.onrender.com`).
 6. Admin dashboard: `/admin.html`.
 
 Local run: copy `.env.example` values into your shell, then `node server.js` and open http://localhost:3000.
@@ -36,7 +36,7 @@ Note: free Render Web Services sleep after ~15 min idle (first visit takes ~30 s
 
 ## 3. Student portal (registration numbers + student login)
 When an admin sets an application to **Approved**, the server automatically:
-1. creates the student's registration number, e.g. `TNNP20260001` (TNNP + year + 4-digit counter that restarts each year),
+1. creates the student's registration number, e.g. `BIPS20260001` (BIPS + year + 4-digit counter that restarts each year),
 2. creates their login: **username = registration number, first password = the ID / passport number entered in the application**,
 3. emails them the number and a link to `/student-login.html`.
 
@@ -45,7 +45,7 @@ Students cannot create accounts. Only approved applicants have a login. If an ap
 **One-time setup:** run `supabase/student-portal.sql` in Supabase → SQL Editor (new installs already get it from `schema.sql`).
 In the application window an admin can see the registration number, **Resend login email**, and **Reset password to ID number** (for forgotten passwords).
 Students log in with a secure cookie session (8 hours), 5 wrong passwords lock that number for 15 minutes, and they are asked to change their password after the first login.
-Optional env var: `SITE_URL` (e.g. `https://tnnp.onrender.com`) so email links always use your main address. Optional: `SESSION_SECRET`.
+Optional env var: `SITE_URL` (e.g. `https://bips.onrender.com`) so email links always use your main address. Optional: `SESSION_SECRET`.
 Recommended: Supabase → Authentication → Providers → Email → turn **off** "Allow new users to sign up" (admins are added by you in the dashboard).
 
 ## 3b. Tutors, student files, appraisals and online classes

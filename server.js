@@ -1,4 +1,4 @@
-// TNNP web server for Render (Web Service). Zero dependencies – Node 18+.
+// BIPS web server for Render (Web Service). Zero dependencies – Node 18+.
 //  - serves the website from /public
 //  - GET  /js/config.js     -> built from env vars (no keys committed to git)
 //  - GET  /health           -> Render health check
@@ -86,8 +86,8 @@ function verifyPassword(pw, stored) {
   } catch { return false; }
 }
 const DUMMY_HASH = hashPassword("dummy-password-for-timing");
-const SESSION_SECRET = () => env("SESSION_SECRET") || crypto.createHash("sha256").update("tnnp-session|" + SERVICE()).digest("hex");
-const COOKIES = { student: "tnnp_student", tutor: "tnnp_tutor" };
+const SESSION_SECRET = () => env("SESSION_SECRET") || crypto.createHash("sha256").update("bips-session|" + SERVICE()).digest("hex");
+const COOKIES = { student: "bips_student", tutor: "bips_tutor" };
 function signToken(role, id, ttlMs = 8 * 3600_000) {
   const payload = `${role}.${id}.${Date.now() + ttlMs}`;
   const sig = crypto.createHmac("sha256", SESSION_SECRET()).update(payload).digest("base64url");
@@ -124,8 +124,8 @@ function layout(title, bodyHtml, s) {
   return `<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6fa;padding:24px">
   <div style="max-width:580px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #e3e8f0">
     <div style="background:#0B2A5B;color:#fff;padding:20px 24px">
-      <div style="font-size:18px;font-weight:bold">The Nakuru National Polytechnic</div>
-      <div style="color:#E8A317;font-size:13px;margin-top:2px">Become a Champion</div>
+      <div style="font-size:18px;font-weight:bold">Bingwa Institute of Professional Studies</div>
+      <div style="color:#E8A317;font-size:13px;margin-top:2px">Kuwa Bingwa – Become a Champion</div>
     </div>
     <div style="padding:24px;color:#1b2540;line-height:1.55;font-size:15px">
       <h2 style="margin:0 0 12px;color:#0B2A5B;font-size:20px">${esc(title)}</h2>${bodyHtml}
@@ -139,7 +139,7 @@ function layout(title, bodyHtml, s) {
 async function sendMail(to, subject, html, replyTo) {
   const key = env("RESEND_API_KEY");
   if (!key) return { ok: false, reason: "RESEND_API_KEY is not set on the server" };
-  const from = env("MAIL_FROM") || "TNNP <onboarding@resend.dev>";
+  const from = env("MAIL_FROM") || "BIPS <onboarding@resend.dev>";
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -162,12 +162,12 @@ async function handleSendEmail(req, res, body) {
     if (a.confirmation_sent) return json(res, 200, { sent: false, reason: "already sent" });
     const html = layout("We have received your application",
       `<p>Dear ${esc(a.full_name)},</p>
-       <p>Thank you for applying to TNNP. Your application for <b>${esc(a.course_name)}</b> was received successfully.</p>
+       <p>Thank you for applying to BIPS. Your application for <b>${esc(a.course_name)}</b> was received successfully.</p>
        <p style="background:#fff7e0;border-left:4px solid #E8A317;padding:12px 14px;margin:16px 0">
          Your reference number<br><b style="font-size:20px;color:#0B2A5B;letter-spacing:1px">${esc(a.reference_number)}</b></p>
        <p>Keep this number safe. You can track your application any time on our website using this reference number and your email address.</p>
        <p>Our admissions team will review your application and contact you.</p>`, s);
-    const r = await sendMail(a.email, `TNNP application received – ${a.reference_number}`, html, s.email);
+    const r = await sendMail(a.email, `BIPS application received – ${a.reference_number}`, html, s.email);
     if (r.ok) await sbRest(`applications?id=eq.${a.id}`, { method: "PATCH", body: JSON.stringify({ confirmation_sent: true }), headers: { Prefer: "return=minimal" } });
     return json(res, 200, { sent: r.ok, reason: r.reason });
   }
@@ -183,7 +183,7 @@ async function handleSendEmail(req, res, body) {
     const colors = { Approved: "#1a7f37", Rejected: "#b42318", "Under Review": "#b7791f", Pending: "#5b6682" };
     const intro = {
       Approved: "Congratulations! We are pleased to inform you that your application has been <b>approved</b>.",
-      Rejected: "Thank you for your interest in TNNP. After review, we are unable to offer you admission for this course at this time.",
+      Rejected: "Thank you for your interest in BIPS. After review, we are unable to offer you admission for this course at this time.",
       "Under Review": "Your application is now <b>under review</b> by our admissions team.",
       Pending: "Your application status has been updated.",
     };
@@ -194,7 +194,7 @@ async function handleSendEmail(req, res, body) {
        <p>Course: <b>${esc(a.course_name)}</b><br>Reference: <b>${esc(a.reference_number)}</b><br>
        Status: <b style="color:${colors[a.status] || "#0B2A5B"}">${esc(a.status)}</b></p>${comment}
        <p>You can check your status any time on our website using your reference number and email.</p>`, s);
-    const r = await sendMail(a.email, `TNNP application ${a.status} – ${a.reference_number}`, html, s.email);
+    const r = await sendMail(a.email, `BIPS application ${a.status} – ${a.reference_number}`, html, s.email);
     return json(res, 200, { sent: r.ok, reason: r.reason });
   }
 
@@ -229,7 +229,7 @@ async function handleSendEmail(req, res, body) {
         ? `<div style="background:#f4f6fa;border-radius:8px;padding:12px 14px;margin:16px 0"><b>Message from admissions:</b><br>${esc(a.admin_comments).replace(/\n/g, "<br>")}</div>` : "";
       const html = layout("Congratulations – you are admitted",
         `<p>Dear ${esc(a.full_name)},</p>
-         <p>We are pleased to inform you that your application for <b>${esc(a.course_name)}</b> has been <b style="color:#1a7f37">approved</b>. Welcome to TNNP!</p>
+         <p>We are pleased to inform you that your application for <b>${esc(a.course_name)}</b> has been <b style="color:#1a7f37">approved</b>. Welcome to BIPS!</p>
          <p style="background:#fff7e0;border-left:4px solid #E8A317;padding:12px 14px;margin:16px 0">
            Your registration number<br><b style="font-size:22px;color:#0B2A5B;letter-spacing:1px">${esc(st.reg_no)}</b></p>
          <p><b>Student portal login</b><br>
@@ -237,7 +237,7 @@ async function handleSendEmail(req, res, body) {
             Password: the <b>ID / passport number</b> you entered in your application${reset || created ? "" : " (unless you have changed it)"}.</p>
          <p style="margin:18px 0"><a href="${esc(url)}" style="background:#E8A317;color:#0B2A5B;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:8px;display:inline-block">Log in to the Student Portal</a></p>
          <p style="font-size:13px;color:#5b6682">For your security, please change your password after your first login. Keep your registration number safe, you will use it throughout your studies.</p>${comment}`, s);
-      const r = await sendMail(a.email, `TNNP admission – your registration number ${st.reg_no}`, html, s.email);
+      const r = await sendMail(a.email, `BIPS admission – your registration number ${st.reg_no}`, html, s.email);
       sent = r.ok; reason = r.reason;
     }
     return json(res, 200, { reg_no: st.reg_no, created, reset, sent, reason });
@@ -266,7 +266,7 @@ async function handleStudent(req, res, p, ip) {
     let body; try { body = await readBody(req, 5_000); } catch (e) { return json(res, 400, { error: String(e.message) }); }
     const reg = String(body.reg_no || "").toUpperCase().replace(/[^A-Z0-9]/g, "");   // tolerate spaces / dashes
     const pw = String(body.password || "");
-    if (!/^(TNNP|BIPS)\d{8,12}$/.test(reg) || !pw || pw.length > 100) return json(res, 400, { error: GENERIC_LOGIN_ERR });
+    if (!/^BIPS\d{8,12}$/.test(reg) || !pw || pw.length > 100) return json(res, 400, { error: GENERIC_LOGIN_ERR });
     if (failCount("r:" + reg) >= 5 || failCount("i:" + ip) >= 25) return json(res, 429, { error: "Too many failed attempts. Please try again in 15 minutes." });
 
     const st = first(await sbRest(`students?select=id,reg_no&reg_no=eq.${reg}`));
@@ -325,6 +325,8 @@ const ctx = { sbRest, first, json, readBody, readToken, signToken, cookieHeader,
   SERVICE, SUPABASE_URL, studentContext, requireAdmin, getSettings, layout, sendMail };
 ctx.rooms = require("./classroom.js")(ctx);
 const portal = require("./portal.js")(ctx);
+Object.assign(ctx, { readBody, limited: (...x) => limited(...x) });
+const payments = require("./payments.js")(ctx);
 
 // ---------- tiny rate limiter (per IP, per minute) ----------
 const hits = new Map();
@@ -383,8 +385,8 @@ const server = http.createServer(async (req, res) => {
     if (p === "/health") return json(res, 200, { ok: true });
 
     if (p === "/js/config.js") {
-      const cfg = { SUPABASE_URL: SUPABASE_URL() || "https://YOUR-PROJECT-REF.supabase.co", SUPABASE_ANON_KEY: ANON() || "YOUR-ANON-PUBLIC-KEY", SITE_NAME: env("SITE_NAME", "The Nakuru National Polytechnic") };
-      return send(res, 200, `window.TNNP_CONFIG = ${JSON.stringify(cfg)};`, { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-cache" });
+      const cfg = { SUPABASE_URL: SUPABASE_URL() || "https://YOUR-PROJECT-REF.supabase.co", SUPABASE_ANON_KEY: ANON() || "YOUR-ANON-PUBLIC-KEY", SITE_NAME: env("SITE_NAME", "Bingwa Institute of Professional Studies") };
+      return send(res, 200, `window.BIPS_CONFIG = ${JSON.stringify(cfg)};`, { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-cache" });
     }
 
     if (p === "/api/send-email") {
@@ -395,6 +397,7 @@ const server = http.createServer(async (req, res) => {
       try { body = await readBody(req); } catch (e) { return json(res, 400, { error: String(e.message) }); }
       return await handleSendEmail(req, res, body);
     }
+    if (await payments.handle(req, res, p)) return;
     if (await ctx.rooms.handle(req, res, p)) return;
     if (await portal.handle(req, res, p)) return;
     if (p.startsWith("/api/student/")) {
@@ -411,5 +414,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, "0.0.0.0", () => console.log(`TNNP server listening on :${PORT}`));
+server.listen(PORT, "0.0.0.0", () => console.log(`BIPS server listening on :${PORT}`));
 ctx.rooms.restore().catch((e) => console.warn("LiveKit restore skipped:", e.message));

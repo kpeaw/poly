@@ -1,10 +1,10 @@
 -- =====================================================================
--- TNNP Student Portal: registration numbers + student logins
+-- BIPS Student Portal: registration numbers + student logins
 -- Run this ONCE in Supabase -> SQL Editor (safe to run again).
 -- Students are created only by the server when an application is Approved.
 -- =====================================================================
 
--- one counter row per year -> TNNP2026 + 0001, 0002, ...
+-- one counter row per year -> BIPS2026 + 0001, 0002, ...
 create table if not exists public.reg_counters (
   year int primary key,
   last_no int not null default 0
@@ -36,7 +36,7 @@ revoke all on public.reg_counters from anon, authenticated;
 revoke all on public.student_credentials from anon, authenticated;
 revoke insert, update, delete on public.students from anon, authenticated;
 
--- atomic, gap-free next registration number, e.g. TNNP20260001
+-- atomic, gap-free next registration number, e.g. BIPS20260001
 create or replace function public.next_reg_no(p_year int) returns text
 language plpgsql security definer set search_path = public as $$
 declare n int;
@@ -44,7 +44,7 @@ begin
   insert into public.reg_counters (year, last_no) values (p_year, 1)
   on conflict (year) do update set last_no = public.reg_counters.last_no + 1
   returning last_no into n;
-  return 'TNNP' || p_year::text || lpad(n::text, 4, '0');
+  return 'BIPS' || p_year::text || lpad(n::text, 4, '0');
 end $$;
 revoke all on function public.next_reg_no(int) from public, anon, authenticated;
 grant execute on function public.next_reg_no(int) to service_role;

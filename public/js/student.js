@@ -1,4 +1,4 @@
-/* TNNP student portal */
+/* BIPS student portal */
 (async () => {
   await pageInit("student-login.html");
   const get = async (path) => {
@@ -53,6 +53,7 @@
     <div id="annBox">${annHtml(dash)}</div>
     ${card("🗓", "Timetable", fileList(dash.timetable, "No timetable has been posted yet."))}
     ${card("💰", "Fee structure", `${fee ? `<p style="margin:0 0 8px">Your course fee: <b>${fee}</b></p>` : ""}${fileList(dash.fees, "The fee structure has not been posted yet.")}`)}
+    <div id="payBox"></div>
     ${dash.documents.length ? card("📁", "Documents from the school", fileList(dash.documents, "")) : ""}
     ${transcripts}
     <div class="grid g2" style="gap:22px;align-items:start;margin-top:22px">
@@ -74,6 +75,17 @@
       </form>
     </div>
     <div style="margin-top:22px;text-align:right"><button class="btn btn-outline" id="out">Log out</button></div>`;
+
+  // ---------------- course fee payments ----------------
+  async function loadFees() {
+    let f; try { f = await Pay.call("/api/student/fees"); }
+    catch (e) { $("#payBox").innerHTML = card("💳", "Pay course fees", `<p class="muted" style="margin:0">${esc(e.message)}</p>`); return; }
+    const rows = f.payments.map((x) => `<div class="frow"><div><b>${Pay.kes(x.amount)}</b> <span class="badge ${x.status === "success" ? "st-Approved" : "st-Pending"}">${x.status === "success" ? "Paid" : x.status === "review" ? "Under review" : "Not confirmed"}</span>
+      <div class="muted" style="font-size:.85rem">${fmtDate(x.paid_at || x.created_at, true)} · ${esc(x.reference)}</div></div></div>`).join("");
+    $("#payBox").innerHTML = card("💳", "Pay course fees", `${f.course_fee == null ? `<p class="muted">Your course fee has not been set yet.</p>` : `<dl><dt>Course fee</dt><dd>${Pay.kes(f.course_fee)}</dd><dt>Paid</dt><dd>${Pay.kes(f.paid)}</dd><dt>Balance</dt><dd><b>${Pay.kes(f.balance)}</b></dd></dl>`}<div id="payForm"></div>${rows}`);
+    if (f.balance > 0) Pay.form($("#payForm"), { url: "/api/student/pay", max: f.balance, onDone: () => setTimeout(loadFees, 3000) });
+  }
+  loadFees();
 
   // ---------------- tutor appraisal (unlocks the transcript) ----------------
   $("#box").addEventListener("click", (e) => {

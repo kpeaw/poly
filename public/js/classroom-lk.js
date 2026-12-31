@@ -1,4 +1,4 @@
-/* TNNP online class on LiveKit (video / audio). Used automatically when the server has LiveKit keys.
+/* BIPS online class on LiveKit (video / audio). Used automatically when the server has LiveKit keys.
    The server decides who may join, makes the join token, and does the lecturer's mute / remove / end. */
 (() => {
   const L = window.LivekitClient;

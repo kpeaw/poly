@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Check Application Status – TNNP</title>
-<meta name="description" content="Check the status of your The Nakuru National Polytechnic application using your reference number and email.">
+<title>Check Application Status – BIPS</title>
+<meta name="description" content="Check the status of your Bingwa Institute of Professional Studies application using your reference number and email.">
 <link rel="icon" type="image/png" href="assets/favicon.png"><link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,7 +15,7 @@
     <div class="form-card">
       <div id="refAlert"></div>
       <form id="refForm" novalidate>
-        <div class="fld"><label>Application reference number</label><input type="text" id="ref" placeholder="TNNP-2026-00001" required></div>
+        <div class="fld"><label>Application reference number</label><input type="text" id="ref" placeholder="BIPS-2026-00001" required></div>
         <div class="fld"><label>Email used in your application</label><input type="email" id="em" required></div>
         <button class="btn btn-navy" id="refBtn">Check status</button>
       </form>
@@ -54,7 +54,8 @@
     const { data, error } = await sb.rpc("check_application_status", { p_ref: ref, p_email: em });
     $("#refBtn").disabled = false; $("#refBtn").textContent = "Check status";
     if (error) { $("#refAlert").innerHTML = `<div class="alert alert-err">${esc(error.message)}</div>`; return; }
-    $("#refResult").innerHTML = data && data.length ? card(data[0]) : `<div class="alert alert-err" style="margin-top:16px">No application found with that reference number and email. Please check and try again.</div>`;
+    if (data && data.length) { try { sessionStorage.setItem("payEmail", em); } catch (e) {} }
+    $("#refResult").innerHTML = data && data.length ? card(data[0]) + `<p style="margin-top:12px"><a class="btn btn-gold" href="pay.html?ref=${encodeURIComponent(data[0].reference_number)}">Application fee payment</a></p>` : `<div class="alert alert-err" style="margin-top:16px">No application found with that reference number and email. Please check and try again.</div>`;
   });
 
 })();

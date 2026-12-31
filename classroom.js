@@ -1,4 +1,4 @@
-// TNNP live classroom engine. Zero dependencies.
+// BIPS live classroom engine. Zero dependencies.
 // Browsers talk WebRTC directly to each other; this module only relays the "signalling" messages
 // (Server-Sent Events down, POST up), keeps who-is-in-the-room, and enforces the rules:
 //   - only the lecturer who created the link is the host
@@ -92,7 +92,7 @@ module.exports = function createClassroom(c) {
   const lkHttp = () => env("LIVEKIT_URL").replace(/^wss:/i, "https:").replace(/^ws:/i, "http:").replace(/\/+$/, "");
   async function lkRpc(method, room, body) {
     const now = Math.floor(Date.now() / 1000);
-    const token = jwt({ iss: env("LIVEKIT_API_KEY"), sub: "tnnp-server", nbf: now - 10, exp: now + 120, video: { room, roomCreate: true, roomAdmin: true, roomList: true } });
+    const token = jwt({ iss: env("LIVEKIT_API_KEY"), sub: "bips-server", nbf: now - 10, exp: now + 120, video: { room, roomCreate: true, roomAdmin: true, roomList: true } });
     const r = await fetch(`${lkHttp()}/twirp/livekit.RoomService/${method}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const text = await r.text();
     if (!r.ok) throw new Error(`LiveKit ${method} failed (${r.status}): ${text.slice(0, 200)}`);

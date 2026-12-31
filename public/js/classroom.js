@@ -1,4 +1,4 @@
-/* TNNP online class (video / audio / text). Browsers connect to each other with WebRTC;
+/* BIPS online class (video / audio / text). Browsers connect to each other with WebRTC;
    the server only relays the setup messages and enforces who may mute whom. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);

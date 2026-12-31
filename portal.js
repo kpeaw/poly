@@ -1,4 +1,4 @@
-// TNNP portal API (student files + appraisals, tutor portal, admin tutor management).
+// BIPS portal API (student files + appraisals, tutor portal, admin tutor management).
 // Zero dependencies. Loaded by server.js, which passes in its shared helpers.
 module.exports = function createPortal(c) {
   const { sbRest, first, json, readBody, readToken, signToken, cookieHeader, hashPassword, verifyPassword, DUMMY_HASH, failCount, addFail, fails, siteUrl, crypto, env, esc } = c;
@@ -247,12 +247,12 @@ module.exports = function createPortal(c) {
       const mailLogin = async (tutor, pw, isNew) => {
         const s = await c.getSettings();
         const url = siteUrl(req) + "/tutor-login.html";
-        const html = c.layout(isNew ? "Your TNNP tutor account" : "Your TNNP tutor password was reset",
-          `<p>Dear ${esc(tutor.full_name)},</p><p>${isNew ? "A tutor account has been created for you on the TNNP website." : "Your password has been reset by the administrator."} You can select your class, send announcements and run online classes from the Tutor Portal.</p>
+        const html = c.layout(isNew ? "Your BIPS tutor account" : "Your BIPS tutor password was reset",
+          `<p>Dear ${esc(tutor.full_name)},</p><p>${isNew ? "A tutor account has been created for you on the BIPS website." : "Your password has been reset by the administrator."} You can select your class, send announcements and run online classes from the Tutor Portal.</p>
            <p style="background:#fff7e0;border-left:4px solid #E8A317;padding:12px 14px;margin:16px 0">Email: <b>${esc(tutor.email)}</b><br>Temporary password: <b style="font-size:18px;letter-spacing:1px">${esc(pw)}</b></p>
            <p style="margin:18px 0"><a href="${esc(url)}" style="background:#E8A317;color:#0B2A5B;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:8px;display:inline-block">Log in to the Tutor Portal</a></p>
            <p style="font-size:13px;color:#5b6682">Please change your password after your first login.</p>`, s);
-        return c.sendMail(tutor.email, "TNNP Tutor Portal login", html, s.email);
+        return c.sendMail(tutor.email, "BIPS Tutor Portal login", html, s.email);
       };
 
       if (body.action === "create") {

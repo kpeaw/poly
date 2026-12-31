@@ -3,7 +3,7 @@
 //
 // Secrets to set (supabase secrets set ...):
 //   RESEND_API_KEY   your Resend API key
-//   MAIL_FROM        e.g.  "TNNP <admissions@yourdomain.com>"  (domain must be verified in Resend)
+//   MAIL_FROM        e.g.  "BIPS <admissions@yourdomain.com>"  (domain must be verified in Resend)
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
@@ -20,8 +20,8 @@ function layout(title: string, bodyHtml: string, s: Record<string, string>) {
   return `<div style="font-family:Arial,Helvetica,sans-serif;background:#f4f6fa;padding:24px">
   <div style="max-width:580px;margin:auto;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #e3e8f0">
     <div style="background:#0B2A5B;color:#fff;padding:20px 24px">
-      <div style="font-size:18px;font-weight:bold">The Nakuru National Polytechnic</div>
-      <div style="color:#E8A317;font-size:13px;margin-top:2px">Become a Champion</div>
+      <div style="font-size:18px;font-weight:bold">Bingwa Institute of Professional Studies</div>
+      <div style="color:#E8A317;font-size:13px;margin-top:2px">Kuwa Bingwa – Become a Champion</div>
     </div>
     <div style="padding:24px;color:#1b2540;line-height:1.55;font-size:15px">
       <h2 style="margin:0 0 12px;color:#0B2A5B;font-size:20px">${esc(title)}</h2>${bodyHtml}
@@ -35,7 +35,7 @@ function layout(title: string, bodyHtml: string, s: Record<string, string>) {
 async function sendMail(to: string, subject: string, html: string, replyTo?: string) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return { ok: false, reason: "RESEND_API_KEY is not set" };
-  const from = Deno.env.get("MAIL_FROM") || "TNNP <onboarding@resend.dev>";
+  const from = Deno.env.get("MAIL_FROM") || "BIPS <onboarding@resend.dev>";
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -63,12 +63,12 @@ Deno.serve(async (req) => {
       if (a.confirmation_sent) return json({ sent: false, reason: "already sent" });
       const html = layout("We have received your application",
         `<p>Dear ${esc(a.full_name)},</p>
-         <p>Thank you for applying to TNNP. Your application for <b>${esc(a.course_name)}</b> was received successfully.</p>
+         <p>Thank you for applying to BIPS. Your application for <b>${esc(a.course_name)}</b> was received successfully.</p>
          <p style="background:#fff7e0;border-left:4px solid #E8A317;padding:12px 14px;margin:16px 0">
            Your reference number<br><b style="font-size:20px;color:#0B2A5B;letter-spacing:1px">${esc(a.reference_number)}</b></p>
          <p>Keep this number safe. You can track your application any time on our website using this reference number and your email address.</p>
          <p>Our admissions team will review your application and contact you.</p>`, s);
-      const r = await sendMail(a.email, `TNNP application received – ${a.reference_number}`, html, s.email);
+      const r = await sendMail(a.email, `BIPS application received – ${a.reference_number}`, html, s.email);
       if (r.ok) await svc.from("applications").update({ confirmation_sent: true }).eq("id", a.id);
       return json({ sent: r.ok, reason: r.reason });
     }
@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
       const colors: Record<string, string> = { Approved: "#1a7f37", Rejected: "#b42318", "Under Review": "#b7791f", Pending: "#5b6682" };
       const intro: Record<string, string> = {
         Approved: "Congratulations! We are pleased to inform you that your application has been <b>approved</b>.",
-        Rejected: "Thank you for your interest in TNNP. After review, we are unable to offer you admission for this course at this time.",
+        Rejected: "Thank you for your interest in BIPS. After review, we are unable to offer you admission for this course at this time.",
         "Under Review": "Your application is now <b>under review</b> by our admissions team.",
         Pending: "Your application status has been updated.",
       };
@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
          <p>Course: <b>${esc(a.course_name)}</b><br>Reference: <b>${esc(a.reference_number)}</b><br>
          Status: <b style="color:${colors[a.status] || "#0B2A5B"}">${esc(a.status)}</b></p>${comment}
          <p>You can check your status any time on our website using your reference number and email.</p>`, s);
-      const r = await sendMail(a.email, `TNNP application ${a.status} – ${a.reference_number}`, html, s.email);
+      const r = await sendMail(a.email, `BIPS application ${a.status} – ${a.reference_number}`, html, s.email);
       return json({ sent: r.ok, reason: r.reason });
     }
     return json({ error: "Unknown type" }, 400);

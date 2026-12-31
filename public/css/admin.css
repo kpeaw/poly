@@ -1,4 +1,4 @@
-/* TNNP admin dashboard */
+/* BIPS admin dashboard */
 body.admin{background:#eef1f7;min-height:100vh}
 .login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,var(--navy-dark),var(--navy))}
 .login-card{background:#fff;border-radius:18px;padding:34px 30px;width:100%;max-width:410px;box-shadow:0 20px 50px rgba(0,0,0,.35);border-top:6px solid var(--gold)}

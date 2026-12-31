@@ -1,4 +1,4 @@
-/* TNNP admin dashboard logic */
+/* BIPS admin dashboard logic */
 (() => {
   const PAGE = 15;
   const STATUSES = ["Pending", "Under Review", "Approved", "Rejected"];
@@ -87,6 +87,36 @@
   });
   $("#logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
 
+  // ---------- payments ----------
+  const payBadge = (s) => `<span class="badge ${s === "success" ? "st-Approved" : s === "failed" ? "st-Rejected" : "st-Pending"}">${s === "success" ? "Paid" : esc(s)}</span>`;
+  async function recheck(reference) {
+    const r = await fetch("/api/pay/verify?reference=" + encodeURIComponent(reference));
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "Could not check the payment.");
+    return d.status;
+  }
+  async function payments() {
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from("payments").select("*").order("created_at", { ascending: false }).range(from, from + 999);
+      if (error) throw error; all.push(...data); if (data.length < 1000) break;
+    }
+    const total = (k) => "KES " + all.filter((x) => x.status === "success" && x.purpose === k).reduce((n, x) => n + x.amount, 0).toLocaleString("en-KE");
+    view().innerHTML = head("Payments", `<button class="btn btn-navy btn-sm" id="pexp">⬇ Export CSV</button>`) + `
+      <div class="stats"><div class="stat ok"><b>${total("application")}</b><span>Application fees</span></div><div class="stat ok"><b>${total("tuition")}</b><span>Course fees</span></div></div>
+      <div class="panel"><div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>Payer</th><th>For</th><th>Method</th><th>Amount</th><th>Reference</th><th>Status</th></tr></thead><tbody>
+      ${all.slice(0, 300).map((x) => `<tr><td>${fmtDate(x.created_at, true)}</td><td>${esc(x.payer_name || "")}<br><small class="muted">${esc(x.phone || x.email || "")}</small></td><td>${x.purpose === "tuition" ? "Course fees" : "Application"}</td><td>${esc(x.method)}</td><td>KES ${x.amount.toLocaleString("en-KE")}</td><td><small>${esc(x.reference)}</small></td>
+        <td>${payBadge(x.status)}${x.status === "pending" ? ` <button class="btn btn-outline btn-sm" data-chk="${esc(x.reference)}">Re-check</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="7" class="center muted" style="padding:30px">No payments yet.</td></tr>`}</tbody></table></div></div>`;
+    $$("[data-chk]", view()).forEach((b) => b.onclick = async () => { b.disabled = true; try { toast("Payment status: " + (await recheck(b.dataset.chk)), "ok"); payments(); } catch (e) { errToast(e); b.disabled = false; } });
+    $("#pexp").onclick = () => {
+      const cols = ["created_at", "paid_at", "payer_name", "email", "phone", "purpose", "method", "amount", "status", "reference"];
+      const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + [cols.join(",")].concat(all.map((r) => cols.map((k) => cell(r[k])).join(","))).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+      a.download = "BIPS-payments.csv"; document.body.appendChild(a); a.click(); a.remove();
+    };
+  }
+
   // ---------- shell ----------
   let channel = null;
   function startApp() {
@@ -94,7 +124,7 @@
     $("#meEmail").textContent = S.user.email;
     $("#meRole").textContent = isSuper() ? "Super Admin" : "Admissions Officer";
     const items = [["dashboard", "📊", "Dashboard"], ["applications", "📝", "Applications"], ["courses", "🎓", "Courses"], ["departments", "🏛", "Departments"],
-      ["announcements", "📣", "Announcements"], ["tutors", "📚", "Tutors"], ["files", "📤", "Student Files"], ["appraisals", "⭐", "Tutor Appraisals"], ["messages", "✉", "Messages"], ["settings", "⚙", "Settings & Contacts"]];
+      ["announcements", "📣", "Announcements"], ["tutors", "📚", "Tutors"], ["files", "📤", "Student Files"], ["appraisals", "⭐", "Tutor Appraisals"], ["payments", "💳", "Payments"], ["messages", "✉", "Messages"], ["settings", "⚙", "Settings & Contacts"]];
     if (isSuper()) items.push(["admins", "👥", "Admin Users"]);
     $("#nav").innerHTML = items.map(([k, i, l]) => `<a data-v="${k}"><span>${i}</span>${l}<span class="n" id="n-${k}"></span></a>`).join("");
     $("#nav").addEventListener("click", (e) => { const a = e.target.closest("a[data-v]"); if (a) { location.hash = a.dataset.v; $("#side").classList.remove("open"); } });
@@ -124,7 +154,7 @@
   }
   async function route(silent) {
     const v = (location.hash || "#dashboard").slice(1);
-    const views = { dashboard, applications, courses, departments, announcements, tutors, files, appraisals, messages, settings, admins };
+    const views = { dashboard, applications, courses, departments, announcements, tutors, files, appraisals, payments, messages, settings, admins };
     S.view = views[v] && !(v === "admins" && !isSuper()) ? v : "dashboard";
     $$("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.v === S.view));
     if (!silent) view().innerHTML = loadingHTML();
@@ -222,12 +252,12 @@
       const cols = [["reference_number", "Reference"], ["created_at", "Applied on"], ["status", "Status"], ["full_name", "Full name"], ["gender", "Gender"], ["date_of_birth", "Date of birth"],
         ["email", "Email"], ["phone", "Phone"], ["nationality", "Nationality"], ["id_number", "ID/Passport"], ["county", "County"], ["address", "Address"], ["course_name", "Course"],
         ["study_mode", "Study mode"], ["highest_qualification", "Highest qualification"], ["kcse_grade", "KCSE grade"], ["previous_institution", "Previous institution"],
-        ["next_of_kin_name", "Next of kin"], ["next_of_kin_phone", "Next of kin phone"], ["heard_about", "Heard about TNNP"], ["admin_comments", "Admin comments"]];
+        ["next_of_kin_name", "Next of kin"], ["next_of_kin_phone", "Next of kin phone"], ["heard_about", "Heard about BIPS"], ["admin_comments", "Admin comments"]];
       const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
       const csv = "﻿" + [cols.map((c) => cell(c[1])).join(",")].concat(rows.map((r) => cols.map(([k]) => cell(k === "created_at" ? fmtDate(r[k], true) : r[k])).join(","))).join("\r\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-      a.download = `TNNP-applicants-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+      a.download = `BIPS-applicants-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
       toast(`Exported ${rows.length} applicant(s). Open the file in Excel.`, "ok");
     } catch (e) { errToast(e); } finally { btn.disabled = false; btn.textContent = "⬇ Export CSV / Excel"; }
   }
@@ -243,15 +273,17 @@
     if (error || !a) { $(".modal-body", m).innerHTML = `<div class="alert alert-err">${esc(error?.message || "Application not found.")}</div>`; return; }
     const { data: trs } = stu ? await sb.from("student_resources").select("*").eq("student_id", stu.id).eq("kind", "transcript").order("created_at", { ascending: false }) : { data: [] };
     let status = a.status;
+    const { data: fee } = await sb.from("payments").select("reference").eq("application_id", id).eq("purpose", "application").eq("status", "success").limit(1);
     const kv = (k, v) => `<div><small>${k}</small>${esc(v || "—")}</div>`;
     $(".modal-head h3", m).textContent = a.reference_number + " · " + a.full_name;
     $(".modal-body", m).innerHTML = `
       <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">${stBadge(a.status)}<span class="muted">Applied ${fmtDate(a.created_at, true)}</span></div>
+      <div class="alert ${fee?.length ? "alert-ok" : "alert-err"}">${fee?.length ? "Application fee paid · " + esc(fee[0].reference) : "Application fee not paid"}</div>
       <div class="kv">${kv("Course", a.course_name)}${kv("Study mode", a.study_mode)}${kv("Full name", a.full_name)}${kv("Gender", a.gender)}
         ${kv("Date of birth", a.date_of_birth && fmtDate(a.date_of_birth))}${kv("Nationality", a.nationality)}${kv("Email", a.email)}${kv("Phone", a.phone)}
         ${kv("ID / Passport", a.id_number)}${kv("County", a.county)}${kv("Address", a.address)}${kv("Highest qualification", a.highest_qualification)}
         ${kv("KCSE grade", a.kcse_grade)}${kv("Previous institution", a.previous_institution)}${kv("Next of kin", a.next_of_kin_name)}${kv("Next of kin phone", a.next_of_kin_phone)}
-        ${kv("Heard about TNNP", a.heard_about)}</div>
+        ${kv("Heard about BIPS", a.heard_about)}</div>
       <h3 style="margin-top:18px">Uploaded documents</h3>
       <div class="docs">${(docs || []).map((d) => `<div class="doc"><span>📄 <b>${esc(DOC_LABEL[d.doc_type] || d.doc_type)}</b><br><small class="muted">${esc(d.file_name || "")} ${d.file_size ? "· " + (d.file_size / 1024).toFixed(0) + " KB" : ""}</small></span>
         <span class="rowact"><button class="btn btn-outline btn-sm" data-view="${esc(d.file_path)}">View</button><button class="btn btn-navy btn-sm" data-dl="${esc(d.file_path)}" data-name="${esc(d.file_name || "document")}">Download</button></span></div>`).join("") || `<div class="muted">No documents uploaded.</div>`}</div>
@@ -465,7 +497,7 @@
     view().innerHTML = head("Settings & Contact Details") + `<form id="sf" class="panel" novalidate>
       <h3>Contact details <span class="hint">(shown in the website header, footer and Contact page)</span></h3>
       <div class="row">${inp("phone", "Phone number")}${inp("whatsapp", "WhatsApp number", "With country code, e.g. 254712345678. Leave blank to hide the WhatsApp button.")}</div>
-      <div class="row">${inp("email", "Email address", "", "email")}${inp("website", "Website", "Full link, e.g. https://www.example.ac.ke")}</div>
+      <div class="row">${inp("email", "Email address", "", "email")}${inp("website", "Website", "Full link, e.g. https://www.bingwainstitute.ac.ke")}</div>
       ${inp("office_hours", "Office hours")}
       ${inp("address", "Physical address / location")}
       ${inp("map_embed_url", "Google Maps embed link", "Google Maps > Share > Embed a map > copy the HTML. You can paste the whole iframe code or just the src link.")}

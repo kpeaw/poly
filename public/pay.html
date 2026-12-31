@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pay – BIPS</title>
+<link rel="icon" type="image/png" href="assets/favicon.png"><link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main>
+<div class="page-hero"><div class="container"><h1>Payment</h1><p>M-Pesa, card or bank transfer, processed securely by Paystack.</p></div></div>
+<section class="section"><div class="container" style="max-width:560px"><div class="form-card">
+  <div id="result"></div>
+  <form id="find" novalidate>
+    <div class="fld"><label>Application reference number</label><input type="text" id="ref" placeholder="BIPS-2026-00001"></div>
+    <div class="fld"><label>Email used in your application</label><input type="email" id="em"></div>
+    <button class="btn btn-navy">Continue</button>
+  </form>
+  <div id="box"></div>
+  <p class="center" style="margin:16px 0 0"><a href="status.html">Check application status</a> · <a href="student-login.html">Student portal</a></p>
+</div></div></section>
+</main>
+<div id="site-footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script><script src="js/app.js"></script><script src="js/pay.js"></script>
+<script>
+(async () => {
+  await pageInit("apply.html");
+  const q = new URLSearchParams(location.search), result = $("#result"), find = $("#find");
+  if (q.get("reference")) {          // back from card / bank checkout
+    find.style.display = "none";
+    result.innerHTML = `<div class="alert alert-info">Confirming your payment…</div>`;
+    Pay.watch(q.get("reference"), result);
+    return;
+  }
+  $("#ref").value = q.get("ref") || "";
+  try { $("#em").value = sessionStorage.getItem("payEmail") || ""; } catch (e) {}
+  find.onsubmit = async (e) => {
+    e.preventDefault(); result.innerHTML = "";
+    const extra = { reference_number: $("#ref").value.trim(), email: $("#em").value.trim() };
+    try {
+      const d = await Pay.call("/api/pay/application/status", extra);
+      find.style.display = "none";
+      if (d.paid) { result.innerHTML = `<div class="alert alert-ok">The application fee for ${esc(d.name)} is already paid.</div>`; return; }
+      result.innerHTML = `<p><b>${esc(d.name)}</b><br>${esc(d.course || "")}<br>Application fee: <b>${Pay.kes(d.fee)}</b></p>`;
+      Pay.form($("#box"), { url: "/api/pay/application", extra, amount: d.fee });
+    } catch (err) { result.innerHTML = `<div class="alert alert-err">${esc(err.message)}</div>`; }
+  };
+  if ($("#ref").value && $("#em").value) find.requestSubmit();
+})();
+</script>
+</body></html>

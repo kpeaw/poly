@@ -1,4 +1,4 @@
-/* TNNP tutor portal */
+/* BIPS tutor portal */
 (async () => {
   await pageInit("tutor-login.html");
   const api = async (path, body) => {

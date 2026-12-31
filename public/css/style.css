@@ -1,4 +1,4 @@
-/* TNNP – The Nakuru National Polytechnic */
+/* BIPS – Bingwa Institute of Professional Studies */
 :root{
   --navy:#0B2A5B; --navy-2:#143a78; --navy-dark:#071b3d;
   --gold:#E8A317; --gold-2:#f5b92f; --gold-soft:#fff6dd;
@@ -65,7 +65,7 @@ p{margin:0 0 1em}
 /* hero */
 .hero{background:linear-gradient(135deg,var(--navy-dark),var(--navy) 60%,var(--navy-2));color:#fff;position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;border:46px solid rgba(232,163,23,.18)}
-.hero .container{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:center;padding-top:24px;padding-bottom:26px;position:relative;z-index:1}
+.hero .container{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding-top:24px;padding-bottom:26px;position:relative;z-index:1}
 .hero h1{color:#fff;margin-bottom:.25em;font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.15}
 .hero h1 span{color:var(--gold)}
 .hero p.lead{font-size:.98rem;margin:0 0 4px;color:#d7e1f5;max-width:700px}
@@ -73,13 +73,13 @@ p{margin:0 0 1em}
 .hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
 .hero-img{border-radius:20px;overflow:hidden;border:5px solid var(--gold);box-shadow:0 18px 40px rgba(0,0,0,.35)}
 .hero-img img{width:100%;height:auto}
-.hero-img{max-width:620px;width:100%;margin-left:auto}
+.hero-img{max-width:290px;margin-left:auto}
 .hero .hero-stats{display:none}
 .hero-stats{display:flex;gap:26px;margin-top:20px;flex-wrap:wrap}
 .hero-stats div{border-left:3px solid var(--gold);padding-left:12px}
 .hero-stats b{display:block;font-size:1.5rem;color:#fff}
 .hero-stats small{color:#c3d0ea}
-@media(max-width:860px){.hero .container{grid-template-columns:1fr;padding-top:36px;padding-bottom:40px}.hero-img{max-width:620px;margin:0 auto}}
+@media(max-width:860px){.hero .container{grid-template-columns:1fr;padding-top:36px;padding-bottom:40px}.hero-img{max-width:440px}}
 
 .page-hero{background:linear-gradient(135deg,var(--navy-dark),var(--navy));color:#fff;padding:44px 0;border-bottom:5px solid var(--gold)}
 .page-hero h1{color:#fff;font-size:clamp(1.7rem,3.4vw,2.4rem);margin:0}

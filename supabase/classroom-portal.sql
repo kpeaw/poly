@@ -1,5 +1,5 @@
 -- =====================================================================
--- TNNP: tutors, student files (timetable / fees / transcripts), class
+-- BIPS: tutors, student files (timetable / fees / transcripts), class
 -- announcements, tutor appraisals and online-class links.
 -- Run ONCE in Supabase -> SQL Editor (safe to run again).
 -- Needs schema.sql and student-portal.sql to have been run first.

@@ -1,7 +1,7 @@
 {
-  "name": "tnnp-website",
+  "name": "bips-website",
   "version": "1.0.0",
-  "description": "The Nakuru National Polytechnic website + API server",
+  "description": "Bingwa Institute of Professional Studies website + API server",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" },

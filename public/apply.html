@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Apply Online – TNNP Student Application</title>
-<meta name="description" content="Apply online to The Nakuru National Polytechnic. Choose a course, upload your documents and get your application reference number instantly.">
+<title>Apply Online – BIPS Student Application</title>
+<meta name="description" content="Apply online to Bingwa Institute of Professional Studies. Choose a course, upload your documents and get your application reference number instantly.">
 <link rel="icon" type="image/png" href="assets/favicon.png"><link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -17,7 +17,7 @@
     <div class="success">
       <div class="tick">✓</div>
       <h2>Application submitted successfully!</h2>
-      <p class="muted">Thank you for applying to The Nakuru National Polytechnic.</p>
+      <p class="muted">Thank you for applying to Bingwa Institute of Professional Studies.</p>
       <div class="refbox"><small>Your application reference number</small><b id="refNo"></b></div>
       <div class="statuscard" style="text-align:left;max-width:520px;margin:0 auto 14px"><dl id="ackDetails"></dl></div>
       <p class="muted" style="font-size:.9rem">Please keep this number safe. You will need it with your email address to check your application status.</p>
@@ -25,6 +25,7 @@
     </div>
   </div>
   <div class="center no-print" style="margin-top:14px">
+    <p><a class="btn btn-gold" id="payLink" href="pay.html" style="width:100%">Pay the application fee</a></p>
     <button class="btn btn-navy" onclick="window.print()">🖨 Print acknowledgement</button>
     <a class="btn btn-gold" id="trackLink" href="status.html">Track my application</a>
     <a class="btn btn-outline" href="index.html">Back to home</a>
@@ -77,7 +78,7 @@
       <div class="fld" data-f="next_of_kin_name"><label>Next of kin name <span class="req">*</span></label><input type="text" name="next_of_kin_name" maxlength="150" required><span class="err"></span></div>
       <div class="fld" data-f="next_of_kin_phone"><label>Next of kin phone <span class="req">*</span></label><input type="tel" name="next_of_kin_phone" maxlength="20" required><span class="err"></span></div>
     </div>
-    <div class="fld"><label>How did you hear about TNNP?</label>
+    <div class="fld"><label>How did you hear about BIPS?</label>
       <select name="heard_about"><option value="">Select…</option><option>Social media</option><option>Radio</option><option>Friend or family</option><option>Flyer / poster</option><option>Our website</option><option>Other</option></select></div>
   </div>
 
@@ -90,8 +91,9 @@
     </div>
   </div>
 
-  <div class="fld" data-f="declaration"><label class="check"><input type="checkbox" name="declaration"><span>I declare that the information provided is true and complete, and I agree to be contacted by TNNP about my application.</span></label><span class="err"></span></div>
+  <div class="fld" data-f="declaration"><label class="check"><input type="checkbox" name="declaration"><span>I declare that the information provided is true and complete, and I agree to be contacted by BIPS about my application.</span></label><span class="err"></span></div>
 
+  <div class="alert alert-info">An application fee of <b>KES <span id="feeAmt">800</span></b> is paid after you submit (M-Pesa, card or bank transfer).</div>
   <button class="btn btn-gold" id="submitBtn" type="submit" style="width:100%;padding:14px">Submit Application</button>
 </form>
 </div></section>
@@ -179,8 +181,8 @@
   function upload(path, file, onProg, token) {
     return new Promise((res, rej) => {
       const x = new XMLHttpRequest();
-      x.open("POST", `${TNNP_CONFIG.SUPABASE_URL}/storage/v1/object/documents/${path.split("/").map(encodeURIComponent).join("/")}`);
-      x.setRequestHeader("apikey", TNNP_CONFIG.SUPABASE_ANON_KEY);
+      x.open("POST", `${BIPS_CONFIG.SUPABASE_URL}/storage/v1/object/documents/${path.split("/").map(encodeURIComponent).join("/")}`);
+      x.setRequestHeader("apikey", BIPS_CONFIG.SUPABASE_ANON_KEY);
       x.setRequestHeader("Authorization", "Bearer " + token);
       x.setRequestHeader("Content-Type", file.type);
       x.setRequestHeader("x-upsert", "false");
@@ -208,7 +210,7 @@
 
       const id = crypto.randomUUID();
       const { data: { session } } = await sb.auth.getSession();
-      const token = session?.access_token || TNNP_CONFIG.SUPABASE_ANON_KEY;
+      const token = session?.access_token || BIPS_CONFIG.SUPABASE_ANON_KEY;
       btn.textContent = "Uploading documents…";
       const docs = [];
       for (const box of $$("#uploads .upload")) {
@@ -234,6 +236,8 @@
       $("#ackDetails").innerHTML = `<dt>Name</dt><dd>${esc(payload.full_name)}</dd><dt>Course</dt><dd>${esc(course?.name || "")}</dd>
         <dt>Email</dt><dd>${esc(payload.email)}</dd><dt>Phone</dt><dd>${esc(payload.phone)}</dd><dt>Submitted</dt><dd>${fmtDate(new Date(), true)}</dd><dt>Status</dt><dd>Pending</dd>`;
       $("#trackLink").href = "status.html?ref=" + encodeURIComponent(ref);
+      $("#payLink").href = "pay.html?ref=" + encodeURIComponent(ref);
+      try { sessionStorage.setItem("payEmail", email); } catch (e) {}
       form.style.display = "none"; $("#success").style.display = "block";
       $(".page-hero").style.display = "none"; window.scrollTo({ top: 0, behavior: "smooth" });
 
