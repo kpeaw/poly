@@ -49,9 +49,14 @@ module.exports = (c) => {
     if (!p.email) return;
     const s = await c.getSettings();
     const what = p.purpose === "application" ? "Application fee" : "Course fees";
+    let note = "";
+    if (p.purpose === "application" && p.application_id) {
+      const a = first(await sbRest(`applications?select=reference_number,course_name&id=eq.${p.application_id}`));
+      if (a) note = `<p>Your application for <b>${esc(a.course_name)}</b> is now submitted. Application reference: <b>${esc(a.reference_number)}</b></p>`;
+    }
     const html = c.layout("Payment received",
       `<p>Dear ${esc(p.payer_name || "applicant")},</p><p>We have received your payment.</p>
-       <p>${what}: <b>KES ${p.amount.toLocaleString("en-KE")}</b><br>Receipt reference: <b>${esc(p.reference)}</b></p>`, s);
+       <p>${what}: <b>KES ${p.amount.toLocaleString("en-KE")}</b><br>Receipt reference: <b>${esc(p.reference)}</b></p>${note}`, s);
     await c.sendMail(p.email, `BIPS payment received – ${p.reference}`, html, s.email);
   }
 
@@ -118,7 +123,8 @@ module.exports = (c) => {
   async function handle(req, res, p) {
     const mine = p.startsWith("/api/pay/") || p === "/api/student/pay" || p === "/api/student/fees" || p === "/api/paystack/webhook";
     if (!mine) return false;
-    if (!SECRET() || !c.SUPABASE_URL() || !c.SERVICE()) { json(res, 503, { error: "Online payments are not set up yet." }); return true; }
+    if (!SECRET() || !c.SUPABASE_URL() || !c.SERVICE()) {
+      console.warn("Payments off. Missing:", [!SECRET() && "PAYSTACK_SECRET_KEY", !c.SUPABASE_URL() && "SUPABASE_URL", !c.SERVICE() && "SUPABASE_SERVICE_ROLE_KEY"].filter(Boolean).join(", ")); json(res, 503, { error: "Online payments are not set up yet." }); return true; }
     const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
 
     if (p === "/api/paystack/webhook" && req.method === "POST") {

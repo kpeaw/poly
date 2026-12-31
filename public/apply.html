@@ -15,8 +15,8 @@
 <div id="success" style="display:none" class="form-card">
   <div id="printArea">
     <div class="success">
-      <div class="tick">✓</div>
-      <h2>Application submitted successfully!</h2>
+      <div class="tick" id="okTick" style="display:none">✓</div>
+      <h2 id="okTitle">One more step: pay the application fee</h2>
       <p class="muted">Thank you for applying to Bingwa Institute of Professional Studies.</p>
       <div class="refbox"><small>Your application reference number</small><b id="refNo"></b></div>
       <div class="statuscard" style="text-align:left;max-width:520px;margin:0 auto 14px"><dl id="ackDetails"></dl></div>
@@ -25,8 +25,11 @@
     </div>
   </div>
   <div class="center no-print" style="margin-top:14px">
-    <p><a class="btn btn-gold" id="payLink" href="pay.html" style="width:100%">Pay the application fee</a></p>
-    <button class="btn btn-navy" onclick="window.print()">🖨 Print acknowledgement</button>
+    <div id="payNow" style="max-width:520px;margin:0 auto 16px;text-align:left">
+      <div class="alert alert-info">Your application is <b>not submitted</b> until the fee of <b>KES <span id="feeNow">800</span></b> is paid. You can also pay later from the status page.</div>
+      <div id="payHere"></div>
+    </div>
+    <button class="btn btn-navy" id="printBtn" style="display:none" onclick="window.print()">🖨 Print acknowledgement</button>
     <a class="btn btn-gold" id="trackLink" href="status.html">Track my application</a>
     <a class="btn btn-outline" href="index.html">Back to home</a>
   </div>
@@ -93,14 +96,14 @@
 
   <div class="fld" data-f="declaration"><label class="check"><input type="checkbox" name="declaration"><span>I declare that the information provided is true and complete, and I agree to be contacted by BIPS about my application.</span></label><span class="err"></span></div>
 
-  <div class="alert alert-info">An application fee of <b>KES <span id="feeAmt">800</span></b> is paid after you submit (M-Pesa, card or bank transfer).</div>
-  <button class="btn btn-gold" id="submitBtn" type="submit" style="width:100%;padding:14px">Submit Application</button>
+  <div class="alert alert-info">Next step: pay the application fee of <b>KES 800</b> (M-Pesa, card or bank transfer). Your application is submitted once it is paid.</div>
+  <button class="btn btn-gold" id="submitBtn" type="submit" style="width:100%;padding:14px">Continue to payment</button>
 </form>
 </div></section>
 </main>
 <div id="site-footer"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js"></script><script src="js/app.js"></script>
+<script src="js/config.js"></script><script src="js/app.js"></script><script src="js/pay.js"></script>
 <script>
 (async () => {
   await pageInit("apply.html");
@@ -206,7 +209,7 @@
       const email = form.email.value.trim().toLowerCase();
       const { data: dup, error: dErr } = await sb.rpc("application_exists", { p_email: email, p_course: form.course_id.value });
       if (dErr) throw dErr;
-      if (dup) throw new Error("You have already applied for this course with this email address. Use 'Check Status' with your reference number.");
+      if (dup) throw new Error("You have already applied for this course with this email address. Use 'Check Status' with your reference number to see it or pay the fee.");
 
       const id = crypto.randomUUID();
       const { data: { session } } = await sb.auth.getSession();
@@ -221,7 +224,7 @@
         fill.style.width = "100%";
         docs.push({ doc_type: doc, file_path: path, file_name: f.name, file_size: f.size, mime_type: f.type });
       }
-      btn.textContent = "Submitting…";
+      btn.textContent = "Saving…";
       const payload = { id, documents: docs };
       ["course_id", "study_mode", "full_name", "gender", "date_of_birth", "nationality", "email", "phone", "id_number", "county", "address",
         "highest_qualification", "kcse_grade", "previous_institution", "next_of_kin_name", "next_of_kin_phone", "heard_about"]
@@ -234,21 +237,26 @@
       $("#refNo").textContent = ref;
       const course = courses.find(c => c.id === payload.course_id);
       $("#ackDetails").innerHTML = `<dt>Name</dt><dd>${esc(payload.full_name)}</dd><dt>Course</dt><dd>${esc(course?.name || "")}</dd>
-        <dt>Email</dt><dd>${esc(payload.email)}</dd><dt>Phone</dt><dd>${esc(payload.phone)}</dd><dt>Submitted</dt><dd>${fmtDate(new Date(), true)}</dd><dt>Status</dt><dd>Pending</dd>`;
+        <dt>Email</dt><dd>${esc(payload.email)}</dd><dt>Phone</dt><dd>${esc(payload.phone)}</dd><dt>Submitted</dt><dd>${fmtDate(new Date(), true)}</dd><dt>Status</dt><dd id="ackStatus">Awaiting payment</dd>`;
       $("#trackLink").href = "status.html?ref=" + encodeURIComponent(ref);
-      $("#payLink").href = "pay.html?ref=" + encodeURIComponent(ref);
       try { sessionStorage.setItem("payEmail", email); } catch (e) {}
       form.style.display = "none"; $("#success").style.display = "block";
       $(".page-hero").style.display = "none"; window.scrollTo({ top: 0, behavior: "smooth" });
 
-      // confirmation email (non-blocking)
-      sendEmail({ type: "confirmation", reference_number: ref, email })
-        .then(({ data: r, error: e2 }) => { $("#mailNote").textContent = (!e2 && r?.sent) ? "A confirmation email has been sent to " + email + "." : ""; })
-        .catch(() => {});
+      // the confirmation email is sent by the server once Paystack confirms the payment
+      const extra = { reference_number: ref, email };
+      let fee = 800;
+      try { fee = (await Pay.call("/api/pay/application/status", extra)).fee; } catch (e) {}
+      $("#feeNow").textContent = fee;
+      Pay.form($("#payHere"), { url: "/api/pay/application", extra, amount: fee, onDone: () => {
+        $("#okTick").style.display = ""; $("#okTitle").textContent = "Application submitted successfully!";
+        $("#ackStatus").textContent = "Pending (fee paid)"; $("#printBtn").style.display = "";
+        $("#payNow .alert-info").style.display = "none";
+      } });
     } catch (err) {
       alertBox.innerHTML = `<div class="alert alert-err">${esc((err.message || String(err)).replace(/^DUPLICATE:\s*/, ""))}</div>`;
       alertBox.scrollIntoView({ behavior: "smooth", block: "center" });
-      btn.disabled = false; btn.textContent = "Submit Application"; busy = false;
+      btn.disabled = false; btn.textContent = "Continue to payment"; busy = false;
       $$("#uploads .bar").forEach(b => { b.style.display = "none"; $("i", b).style.width = "0"; });
     }
   });

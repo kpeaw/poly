@@ -55,7 +55,15 @@
     $("#refBtn").disabled = false; $("#refBtn").textContent = "Check status";
     if (error) { $("#refAlert").innerHTML = `<div class="alert alert-err">${esc(error.message)}</div>`; return; }
     if (data && data.length) { try { sessionStorage.setItem("payEmail", em); } catch (e) {} }
-    $("#refResult").innerHTML = data && data.length ? card(data[0]) + `<p style="margin-top:12px"><a class="btn btn-gold" href="pay.html?ref=${encodeURIComponent(data[0].reference_number)}">Application fee payment</a></p>` : `<div class="alert alert-err" style="margin-top:16px">No application found with that reference number and email. Please check and try again.</div>`;
+    $("#refResult").innerHTML = data && data.length ? card(data[0]) + `<div id="feeState" style="margin-top:12px"></div>` : `<div class="alert alert-err" style="margin-top:16px">No application found with that reference number and email. Please check and try again.</div>`;
+    if (data && data.length) {
+      try {
+        const r = await fetch("/api/pay/application/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reference_number: data[0].reference_number, email: em }) });
+        const s = await r.json();
+        if (r.ok) $("#feeState").innerHTML = s.paid ? `<div class="alert alert-ok">Application fee paid. Your application is submitted.</div>`
+          : `<div class="alert alert-err">Not submitted yet: the application fee of KES ${Number(s.fee)} is unpaid.</div><a class="btn btn-gold" href="pay.html?ref=${encodeURIComponent(data[0].reference_number)}">Pay now</a>`;
+      } catch (e) { /* status still shows */ }
+    }
   });
 
 })();

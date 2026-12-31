@@ -230,8 +230,10 @@
       const { data, count, error } = await appQuery("*", { count: "exact" }).range(from, from + PAGE - 1);
       if (error) { $("#tbl").innerHTML = `<div class="alert alert-err">${esc(error.message)}</div>`; return; }
       const pages = Math.max(1, Math.ceil((count || 0) / PAGE));
-      $("#tbl").innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>Reference</th><th>Applicant</th><th>Course</th><th>Phone</th><th>Applied</th><th>Status</th></tr></thead><tbody>
-        ${(data || []).map((a) => `<tr class="clk" data-id="${a.id}"><td><b>${esc(a.reference_number)}</b></td><td>${esc(a.full_name)}<br><small class="muted">${esc(a.email)}</small></td><td>${esc(a.course_name || "")}</td><td>${esc(a.phone)}</td><td>${fmtDate(a.created_at)}</td><td>${stBadge(a.status)}</td></tr>`).join("") || `<tr><td colspan="6" class="center muted" style="padding:30px">No applications found.</td></tr>`}
+      const { data: pd } = await sb.from("payments").select("application_id").eq("purpose", "application").eq("status", "success").in("application_id", (data || []).map((a) => a.id));
+      const paid = new Set((pd || []).map((x) => x.application_id));
+      $("#tbl").innerHTML = `<div class="table-wrap"><table class="t"><thead><tr><th>Reference</th><th>Applicant</th><th>Course</th><th>Phone</th><th>Applied</th><th>Status</th><th>Fee</th></tr></thead><tbody>
+        ${(data || []).map((a) => `<tr class="clk" data-id="${a.id}"><td><b>${esc(a.reference_number)}</b></td><td>${esc(a.full_name)}<br><small class="muted">${esc(a.email)}</small></td><td>${esc(a.course_name || "")}</td><td>${esc(a.phone)}</td><td>${fmtDate(a.created_at)}</td><td>${stBadge(a.status)}</td><td>${paid.has(a.id) ? `<span class="badge st-Approved">Paid</span>` : `<span class="badge st-Rejected">Unpaid</span>`}</td></tr>`).join("") || `<tr><td colspan="7" class="center muted" style="padding:30px">No applications found.</td></tr>`}
         </tbody></table></div>
         <div class="pager"><span>${count || 0} application${count === 1 ? "" : "s"} · page ${F.page + 1} of ${pages}</span>
           <span><button class="btn btn-outline btn-sm" id="pp" ${F.page === 0 ? "disabled" : ""}>← Prev</button> <button class="btn btn-outline btn-sm" id="pn" ${F.page + 1 >= pages ? "disabled" : ""}>Next →</button></span></div>`;
